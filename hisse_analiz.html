@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hisse Senedi Analiz Platformu</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            animation: fadeInDown 0.8s ease;
+        }
+
+        h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .upload-section {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            margin-bottom: 30px;
+            animation: fadeInUp 0.8s ease;
+        }
+
+        .file-input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .file-label {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1.1em;
+            transition: all 0.3s ease;
+            display: inline-block;
+        }
+
+        .file-label:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .file-name {
+            color: #667eea;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            animation: fadeInUp 0.8s ease;
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-change {
+            font-size: 0.9em;
+            margin-top: 8px;
+        }
+
+        .positive {
+            color: #10b981;
+        }
+
+        .negative {
+            color: #ef4444;
+        }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .chart-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            animation: fadeInUp 0.8s ease;
+        }
+
+        .chart-title {
+            font-size: 1.5em;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .data-table {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow-x: auto;
+            animation: fadeInUp 0.8s ease;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        tr:hover {
+            background-color: #f8f9ff;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 1.2em;
+            color: #667eea;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2em;
+            }
+            
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📈 Hisse Senedi Analiz Platformu</h1>
+            <p class="subtitle">Verilerinizi yükleyin ve detaylı analiz sonuçlarını görün</p>
+        </header>
+
+        <div class="upload-section">
+            <div class="file-input-wrapper">
+                <label for="csvFile" class="file-label">
+                    📁 CSV Dosyası Seçin
+                </label>
+                <input type="file" id="csvFile" accept=".csv">
+                <span class="file-name" id="fileName">Henüz dosya seçilmedi</span>
+            </div>
+        </div>
+
+        <div id="content" class="hidden">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Son Kapanış</div>
+                    <div class="stat-value" id="lastClose">-</div>
+                    <div class="stat-change" id="lastChange">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Ortalama Fiyat</div>
+                    <div class="stat-value" id="avgPrice">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">En Yüksek</div>
+                    <div class="stat-value" id="maxPrice">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">En Düşük</div>
+                    <div class="stat-value" id="minPrice">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Toplam Hacim</div>
+                    <div class="stat-value" id="totalVolume">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Değişim (%)</div>
+                    <div class="stat-value" id="totalChange">-</div>
+                </div>
+            </div>
+
+            <div class="charts-container">
+                <div class="chart-card">
+                    <h3 class="chart-title">Fiyat Hareketi</h3>
+                    <canvas id="priceChart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3 class="chart-title">Hacim Analizi</h3>
+                    <canvas id="volumeChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card" style="margin-bottom: 30px;">
+                <h3 class="chart-title">Mum Grafiği (Candlestick)</h3>
+                <canvas id="candlestickChart"></canvas>
+            </div>
+
+            <div class="data-table">
+                <h3 class="chart-title">Hisse Verileri</h3>
+                <table id="dataTable">
+                    <thead>
+                        <tr>
+                            <th>Tarih</th>
+                            <th>Hisse</th>
+                            <th>Açılış</th>
+                            <th>Kapanış</th>
+                            <th>En Yüksek</th>
+                            <th>En Düşük</th>
+                            <th>Hacim</th>
+                            <th>Değişim</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let stockData = [];
+        let priceChart, volumeChart, candlestickChart;
+
+        document.getElementById('csvFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('fileName').textContent = file.name;
+                readCSV(file);
+            }
+        });
+
+        function readCSV(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const text = e.target.result;
+                parseCSV(text);
+            };
+            reader.readAsText(file);
+        }
+
+        function parseCSV(text) {
+            const lines = text.split('\n');
+            const headers = lines[0].split(',').map(h => h.trim());
+            stockData = [];
+
+            for (let i = 1; i < lines.length; i++) {
+                if (lines[i].trim() === '') continue;
+                const values = lines[i].split(',').map(v => v.trim());
+                const row = {};
+                headers.forEach((header, index) => {
+                    row[header] = values[index];
+                });
+                stockData.push(row);
+            }
+
+            analyzeData();
+        }
+
+        function analyzeData() {
+            if (stockData.length === 0) return;
+
+            const content = document.getElementById('content');
+            content.classList.remove('hidden');
+
+            // Calculate statistics
+            const closes = stockData.map(d => parseFloat(d['Kapanış']));
+            const highs = stockData.map(d => parseFloat(d['En Yüksek']));
+            const lows = stockData.map(d => parseFloat(d['En Düşük']));
+            const volumes = stockData.map(d => parseFloat(d['Hacim']));
+
+            const lastClose = closes[closes.length - 1];
+            const firstClose = closes[0];
+            const avgPrice = closes.reduce((a, b) => a + b, 0) / closes.length;
+            const maxPrice = Math.max(...highs);
+            const minPrice = Math.min(...lows);
+            const totalVolume = volumes.reduce((a, b) => a + b, 0);
+            const totalChange = ((lastClose - firstClose) / firstClose) * 100;
+            const lastChange = closes.length > 1 ? ((closes[closes.length - 1] - closes[closes.length - 2]) / closes[closes.length - 2]) * 100 : 0;
+
+            // Update stats
+            document.getElementById('lastClose').textContent = `₺${lastClose.toFixed(2)}`;
+            document.getElementById('lastChange').innerHTML = `<span class="${lastChange >= 0 ? 'positive' : 'negative'}">${lastChange >= 0 ? '▲' : '▼'} ${Math.abs(lastChange).toFixed(2)}%</span>`;
+            document.getElementById('avgPrice').textContent = `₺${avgPrice.toFixed(2)}`;
+            document.getElementById('maxPrice').textContent = `₺${maxPrice.toFixed(2)}`;
+            document.getElementById('minPrice').textContent = `₺${minPrice.toFixed(2)}`;
+            document.getElementById('totalVolume').textContent = (totalVolume / 1000000).toFixed(2) + 'M';
+            document.getElementById('totalChange').innerHTML = `<span class="${totalChange >= 0 ? 'positive' : 'negative'}">${totalChange >= 0 ? '▲' : '▼'} ${Math.abs(totalChange).toFixed(2)}%</span>`;
+
+            // Create charts
+            createPriceChart();
+            createVolumeChart();
+            createCandlestickChart();
+            populateTable();
+        }
+
+        function createPriceChart() {
+            const ctx = document.getElementById('priceChart').getContext('2d');
+            
+            if (priceChart) {
+                priceChart.destroy();
+            }
+
+            const dates = stockData.map(d => d['Tarih']);
+            const opens = stockData.map(d => parseFloat(d['Açılış']));
+            const closes = stockData.map(d => parseFloat(d['Kapanış']));
+            const highs = stockData.map(d => parseFloat(d['En Yüksek']));
+            const lows = stockData.map(d => parseFloat(d['En Düşük']));
+
+            priceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [
+                        {
+                            label: 'Kapanış',
+                            data: closes,
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            borderWidth: 3,
+                            tension: 0.4,
+                            fill: true
+                        },
+                        {
+                            label: 'Açılış',
+                            data: opens,
+                            borderColor: '#764ba2',
+                            backgroundColor: 'rgba(118, 75, 162, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            borderDash: [5, 5]
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createVolumeChart() {
+            const ctx = document.getElementById('volumeChart').getContext('2d');
+            
+            if (volumeChart) {
+                volumeChart.destroy();
+            }
+
+            const dates = stockData.map(d => d['Tarih']);
+            const volumes = stockData.map(d => parseFloat(d['Hacim']) / 1000000);
+
+            volumeChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        label: 'Hacim (Milyon)',
+                        data: volumes,
+                        backgroundColor: 'rgba(102, 126, 234, 0.6)',
+                        borderColor: '#667eea',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createCandlestickChart() {
+            const ctx = document.getElementById('candlestickChart').getContext('2d');
+            
+            if (candlestickChart) {
+                candlestickChart.destroy();
+            }
+
+            const dates = stockData.map(d => d['Tarih']);
+            const data = stockData.map((d, i) => {
+                const open = parseFloat(d['Açılış']);
+                const close = parseFloat(d['Kapanış']);
+                const high = parseFloat(d['En Yüksek']);
+                const low = parseFloat(d['En Düşük']);
+                const color = close >= open ? 'rgba(16, 185, 129, 0.8)' : 'rgba(239, 68, 68, 0.8)';
+                
+                return {
+                    x: dates[i],
+                    y: [open, high, low, close],
+                    color: color
+                };
+            });
+
+            // Simulated candlestick using error bars
+            const opens = stockData.map(d => parseFloat(d['Açılış']));
+            const closes = stockData.map(d => parseFloat(d['Kapanış']));
+            const highs = stockData.map(d => parseFloat(d['En Yüksek']));
+            const lows = stockData.map(d => parseFloat(d['En Düşük']));
+            
+            const colors = stockData.map((d, i) => 
+                parseFloat(d['Kapanış']) >= parseFloat(d['Açılış']) 
+                    ? 'rgba(16, 185, 129, 0.8)' 
+                    : 'rgba(239, 68, 68, 0.8)'
+            );
+
+            candlestickChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        label: 'Fiyat Aralığı',
+                        data: closes,
+                        backgroundColor: colors,
+                        borderColor: colors,
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const index = context.dataIndex;
+                                    return [
+                                        `Açılış: ₺${opens[index].toFixed(2)}`,
+                                        `Kapanış: ₺${closes[index].toFixed(2)}`,
+                                        `Yüksek: ₺${highs[index].toFixed(2)}`,
+                                        `Düşük: ₺${lows[index].toFixed(2)}`
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function populateTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            stockData.forEach((row, index) => {
+                const tr = document.createElement('tr');
+                const change = index > 0 
+                    ? ((parseFloat(row['Kapanış']) - parseFloat(stockData[index-1]['Kapanış'])) / parseFloat(stockData[index-1]['Kapanış']) * 100).toFixed(2)
+                    : '0.00';
+                const changeClass = parseFloat(change) >= 0 ? 'positive' : 'negative';
+                const changeSymbol = parseFloat(change) >= 0 ? '▲' : '▼';
+
+                tr.innerHTML = `
+                    <td>${row['Tarih']}</td>
+                    <td><strong>${row['Hisse']}</strong></td>
+                    <td>₺${parseFloat(row['Açılış']).toFixed(2)}</td>
+                    <td>₺${parseFloat(row['Kapanış']).toFixed(2)}</td>
+                    <td>₺${parseFloat(row['En Yüksek']).toFixed(2)}</td>
+                    <td>₺${parseFloat(row['En Düşük']).toFixed(2)}</td>
+                    <td>${(parseFloat(row['Hacim']) / 1000000).toFixed(2)}M</td>
+                    <td class="${changeClass}">${changeSymbol} ${Math.abs(change)}%</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Auto-load the CSV file if it exists
+        window.addEventListener('load', function() {
+            fetch('hisse_verileri.csv')
+                .then(response => response.text())
+                .then(text => {
+                    parseCSV(text);
+                    document.getElementById('fileName').textContent = 'hisse_verileri.csv (otomatik yüklendi)';
+                })
+                .catch(error => {
+                    console.log('CSV dosyası bulunamadı, lütfen manuel yükleyin.');
+                });
+        });
+    </script>
+</body>
+</html>
