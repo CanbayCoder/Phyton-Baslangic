@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hisse Senedi Analiz Platformu</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/date-fns@2.29.3/index.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header Section -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-chart-line"></i>
+                    <h1>Hisse Analiz</h1>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-primary" id="uploadBtn">
+                        <i class="fas fa-upload"></i>
+                        CSV Yükle
+                    </button>
+                    <input type="file" id="csvFile" accept=".csv" style="display: none;">
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Upload Section -->
+            <section class="upload-section" id="uploadSection">
+                <div class="upload-card">
+                    <div class="upload-icon">
+                        <i class="fas fa-file-csv"></i>
+                    </div>
+                    <h2>Hisse Senedi Verilerinizi Yükleyin</h2>
+                    <p>CSV formatında hisse senedi verilerinizi yükleyerek detaylı analiz yapabilirsiniz.</p>
+                    <div class="upload-area" id="uploadArea">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <p>Dosyanızı buraya sürükleyin veya tıklayın</p>
+                        <small>Desteklenen format: CSV</small>
+                    </div>
+                    <div class="sample-data">
+                        <p>Örnek veri için:</p>
+                        <button class="btn btn-secondary" id="loadSampleBtn">
+                            <i class="fas fa-download"></i>
+                            Örnek Veri Yükle
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Analysis Section -->
+            <section class="analysis-section" id="analysisSection" style="display: none;">
+                <!-- Summary Cards -->
+                <div class="summary-grid">
+                    <div class="summary-card">
+                        <div class="card-icon">
+                            <i class="fas fa-chart-bar"></i>
+                        </div>
+                        <div class="card-content">
+                            <h3>Toplam Veri</h3>
+                            <p class="card-value" id="totalData">-</p>
+                            <small>Kayıt sayısı</small>
+                        </div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="card-icon">
+                            <i class="fas fa-arrow-up"></i>
+                        </div>
+                        <div class="card-content">
+                            <h3>En Yüksek Fiyat</h3>
+                            <p class="card-value" id="maxPrice">-</p>
+                            <small>TL</small>
+                        </div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="card-icon">
+                            <i class="fas fa-arrow-down"></i>
+                        </div>
+                        <div class="card-content">
+                            <h3>En Düşük Fiyat</h3>
+                            <p class="card-value" id="minPrice">-</p>
+                            <small>TL</small>
+                        </div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="card-icon">
+                            <i class="fas fa-percentage"></i>
+                        </div>
+                        <div class="card-content">
+                            <h3>Ortalama Getiri</h3>
+                            <p class="card-value" id="avgReturn">-</p>
+                            <small>%</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="charts-section">
+                    <div class="chart-container">
+                        <div class="chart-header">
+                            <h3>Fiyat Grafiği</h3>
+                            <div class="chart-controls">
+                                <button class="btn btn-sm btn-outline active" data-period="all">Tümü</button>
+                                <button class="btn btn-sm btn-outline" data-period="1m">1 Ay</button>
+                                <button class="btn btn-sm btn-outline" data-period="3m">3 Ay</button>
+                                <button class="btn btn-sm btn-outline" data-period="6m">6 Ay</button>
+                            </div>
+                        </div>
+                        <canvas id="priceChart"></canvas>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-header">
+                            <h3>Hacim Analizi</h3>
+                        </div>
+                        <canvas id="volumeChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Technical Analysis -->
+                <div class="technical-analysis">
+                    <h3>Teknik Analiz</h3>
+                    <div class="analysis-grid">
+                        <div class="analysis-card">
+                            <h4>Hareketli Ortalamalar</h4>
+                            <div class="ma-values">
+                                <div class="ma-item">
+                                    <span>MA 5:</span>
+                                    <span id="ma5">-</span>
+                                </div>
+                                <div class="ma-item">
+                                    <span>MA 20:</span>
+                                    <span id="ma20">-</span>
+                                </div>
+                                <div class="ma-item">
+                                    <span>MA 50:</span>
+                                    <span id="ma50">-</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="analysis-card">
+                            <h4>Volatilite</h4>
+                            <div class="volatility-value">
+                                <span id="volatility">-</span>
+                                <small>%</small>
+                            </div>
+                        </div>
+                        <div class="analysis-card">
+                            <h4>RSI (14)</h4>
+                            <div class="rsi-value">
+                                <span id="rsi">-</span>
+                                <div class="rsi-indicator">
+                                    <div class="rsi-bar">
+                                        <div class="rsi-fill" id="rsiFill"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Table -->
+                <div class="data-table-section">
+                    <h3>Veri Tablosu</h3>
+                    <div class="table-container">
+                        <table id="dataTable">
+                            <thead>
+                                <tr>
+                                    <th>Tarih</th>
+                                    <th>Açılış</th>
+                                    <th>Yüksek</th>
+                                    <th>Düşük</th>
+                                    <th>Kapanış</th>
+                                    <th>Hacim</th>
+                                    <th>Değişim</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>&copy; 2024 Hisse Analiz Platformu. Tüm hakları saklıdır.</p>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
