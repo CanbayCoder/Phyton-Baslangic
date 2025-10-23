@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hisse CSV Analizörü — Şık Tek Sayfa</title>
+  <meta name="description" content="CSV hisse verisini yükleyin, analiz edin ve grafiklerle görüntüleyin." />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --bg-2: #0e1528;
+      --card: rgba(255,255,255,0.06);
+      --border: rgba(255,255,255,0.12);
+      --text: #f3f6ff;
+      --muted: #b8c1d6;
+      --accent: #6ee7f7; /* cyan */
+      --accent-2: #a78bfa; /* violet */
+      --good: #34d399;
+      --bad: #f87171;
+      --warn: #fbbf24;
+      --shadow: 0 10px 30px rgba(0,0,0,0.35);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
+      color: var(--text);
+      background: radial-gradient(1200px 800px at 10% -10%, #1b2a55, transparent),
+                  radial-gradient(1200px 800px at 110% 10%, #1d3b5e, transparent),
+                  linear-gradient(180deg, var(--bg), var(--bg-2));
+    }
+    .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .logo {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 8px 30px rgba(167,139,250,0.4), inset 0 0 24px rgba(255,255,255,0.25);
+    }
+    h1 { font-size: 22px; margin: 0; letter-spacing: 0.2px; }
+    .subtitle { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, .button {
+      appearance: none; border: 1px solid var(--border); color: var(--text);
+      background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03));
+      padding: 10px 14px; border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 14px;
+      transition: transform .12s ease, background .2s ease, border-color .2s ease;
+    }
+    button:hover, .button:hover { transform: translateY(-1px); border-color: rgba(255,255,255,0.25); }
+    .primary { background: linear-gradient(180deg, rgba(110,231,247,0.25), rgba(110,231,247,0.1)); border-color: rgba(110,231,247,0.5); }
+    .ghost { background: transparent; }
+
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .card-header { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .card-title { font-weight: 700; letter-spacing: 0.2px; font-size: 14px; text-transform: uppercase; color: var(--muted); }
+    .card-body { padding: 16px; }
+
+    .dropzone {
+      border: 2px dashed rgba(255,255,255,0.2);
+      border-radius: 14px; padding: 18px; text-align: center;
+      color: var(--muted); cursor: pointer; transition: border-color .2s ease, background .2s ease;
+    }
+    .dropzone.dragover { border-color: var(--accent); background: rgba(110,231,247,0.07); color: var(--text); }
+
+    .row { display: grid; grid-template-columns: repeat(12, 1fr); gap: 12px; }
+    .col-12 { grid-column: span 12; }
+    .col-6 { grid-column: span 6; }
+    .col-4 { grid-column: span 4; }
+    .col-3 { grid-column: span 3; }
+    @media (max-width: 980px) { .col-6, .col-4, .col-3 { grid-column: span 12; } }
+
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+    input[type="number"], input[type="text"], select {
+      width: 100%; background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+      color: var(--text); border-radius: 12px; padding: 10px 12px; font-size: 14px;
+      outline: none; transition: border-color .2s ease, background .2s ease;
+    }
+    input[type="number"]:focus, input[type="text"]:focus, select:focus { border-color: rgba(255,255,255,0.3); background: rgba(255,255,255,0.08); }
+
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    @media (max-width: 1200px) { .metrics { grid-template-columns: repeat(2, 1fr);} }
+    @media (max-width: 640px) { .metrics { grid-template-columns: 1fr; } }
+    .metric { background: rgba(255,255,255,0.06); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .metric .k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .3px; }
+    .metric .v { font-size: 22px; font-weight: 800; margin-top: 6px; }
+
+    .note { color: var(--muted); font-size: 12px; }
+
+    table { width: 100%; border-collapse: collapse; }
+    thead th { position: sticky; top: 0; background: rgba(11,18,32,0.8); backdrop-filter: blur(4px); }
+    th, td { text-align: left; border-bottom: 1px solid var(--border); padding: 10px 8px; font-size: 13px; }
+    tbody tr:hover { background: rgba(255,255,255,0.04); }
+    .table-wrap { max-height: 360px; overflow: auto; border: 1px solid var(--border); border-radius: 12px; }
+
+    .toggle-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+
+    footer { color: var(--muted); font-size: 12px; margin: 18px 0 8px; text-align: center; }
+    a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>Hisse CSV Analizörü</h1>
+          <div class="subtitle">CSV dosyanızı bırakın, metrikleri ve grafikleri anında görün</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="ghost" id="btn-load-sample" title="Örnek veri ile doldur">Örnek Veri</button>
+        <button class="ghost" id="btn-reset">Sıfırla</button>
+        <button class="primary" id="btn-analyze">Analiz Et</button>
+      </div>
+    </header>
+
+    <section class="grid">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">CSV Yükleme</div>
+          <div class="note">Başlık satırı beklenir. TR formatları desteklenir.</div>
+        </div>
+        <div class="card-body">
+          <div id="dropzone" class="dropzone">
+            CSV dosyanızı buraya sürükleyip bırakın veya tıklayın.
+            <input id="file-input" type="file" accept=".csv,text/csv" style="display:none" />
+          </div>
+
+          <div id="mapping" style="margin-top:14px; display:none;">
+            <div class="row">
+              <div class="col-4">
+                <label>Tarih</label>
+                <select id="map-date"></select>
+              </div>
+              <div class="col-4">
+                <label>Kapanış</label>
+                <select id="map-close"></select>
+              </div>
+              <div class="col-4">
+                <label>Açılış</label>
+                <select id="map-open"></select>
+              </div>
+              <div class="col-4">
+                <label>Yüksek</label>
+                <select id="map-high"></select>
+              </div>
+              <div class="col-4">
+                <label>Düşük</label>
+                <select id="map-low"></select>
+              </div>
+              <div class="col-4">
+                <label>Hacim</label>
+                <select id="map-volume"></select>
+              </div>
+            </div>
+            <div style="margin-top:10px; display:flex; gap:8px; flex-wrap: wrap;">
+              <button id="btn-auto-map">Otomatik Eşle</button>
+              <div class="note">Sadece Tarih ve Kapanış zorunlu.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Ayarlar</div>
+          <div class="note">Metrik ve grafik tercihleri</div>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-3">
+              <label>Risk­siz Faiz (%)</label>
+              <input id="risk-free" type="number" value="3" step="0.1" />
+            </div>
+            <div class="col-3">
+              <label>RSI Periyodu</label>
+              <input id="rsi-period" type="number" value="14" min="2" step="1" />
+            </div>
+            <div class="col-3">
+              <label>SMA-1</label>
+              <input id="sma-1" type="number" value="20" min="1" step="1" />
+            </div>
+            <div class="col-3">
+              <label>SMA-2</label>
+              <input id="sma-2" type="number" value="50" min="1" step="1" />
+            </div>
+            <div class="col-3">
+              <label>SMA-3</label>
+              <input id="sma-3" type="number" value="200" min="1" step="1" />
+            </div>
+            <div class="col-6">
+              <label>Tarih Aralığı (opsiyonel)</label>
+              <div style="display:flex; gap:8px;">
+                <input id="date-from" type="text" placeholder="Başlangıç (YYYY-MM-DD)" />
+                <input id="date-to" type="text" placeholder="Bitiş (YYYY-MM-DD)" />
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:12px" class="toggle-row">
+            <label class="toggle"><input id="toggle-sma1" type="checkbox" checked /> SMA-1</label>
+            <label class="toggle"><input id="toggle-sma2" type="checkbox" checked /> SMA-2</label>
+            <label class="toggle"><input id="toggle-sma3" type="checkbox" checked /> SMA-3</label>
+            <label class="toggle"><input id="toggle-volume" type="checkbox" checked /> Hacim</label>
+            <label class="toggle"><input id="toggle-rsi" type="checkbox" checked /> RSI Grafiği</label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:16px;">
+      <div class="card-header">
+        <div class="card-title">Özet Metrikler</div>
+        <div>
+          <button id="btn-export-metrics" class="ghost">Metrikleri Dışa Aktar (JSON)</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="metrics">
+          <div class="metric"><div class="k">CAGR</div><div id="m-cagr" class="v">–</div></div>
+          <div class="metric"><div class="k">Toplam Getiri</div><div id="m-total-return" class="v">–</div></div>
+          <div class="metric"><div class="k">Yıllık Volatilite</div><div id="m-vol" class="v">–</div></div>
+          <div class="metric"><div class="k">Sharpe</div><div id="m-sharpe" class="v">–</div></div>
+          <div class="metric"><div class="k">Maks. Düşüş (MDD)</div><div id="m-mdd" class="v">–</div></div>
+          <div class="metric"><div class="k">Günlük Ort. Getiri</div><div id="m-avg-ret" class="v">–</div></div>
+          <div class="metric"><div class="k">Pozitif Gün Oranı</div><div id="m-pos-days" class="v">–</div></div>
+          <div class="metric"><div class="k">Gün Sayısı</div><div id="m-days" class="v">–</div></div>
+        </div>
+        <div class="note" style="margin-top:10px;">
+          Bu veriler sadece bilgilendirme amaçlıdır; yatırım tavsiyesi değildir.
+        </div>
+      </div>
+    </section>
+
+    <section class="grid" style="margin-top:16px;">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Fiyat, Ortalama ve Hacim</div>
+          <div>
+            <button id="btn-export-price-png" class="ghost">Grafiği Kaydet (PNG)</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <canvas id="chart-price" height="220"></canvas>
+        </div>
+      </div>
+
+      <div class="card" id="card-rsi">
+        <div class="card-header">
+          <div class="card-title">RSI</div>
+          <div>
+            <button id="btn-export-rsi-png" class="ghost">Grafiği Kaydet (PNG)</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <canvas id="chart-rsi" height="220"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:16px;">
+      <div class="card-header">
+        <div class="card-title">Veri Önizleme</div>
+        <div>
+          <button id="btn-export-data" class="ghost">İşlenmiş Veriyi Dışa Aktar (CSV)</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="table-wrap">
+          <table>
+            <thead><tr id="table-head"></tr></thead>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      © <span id="year"></span> Hisse CSV Analizörü — Şık tek sayfa. Chart.js ve PapaParse kullanır.
+    </footer>
+  </div>
+
+  <script>
+    const el = (sel) => document.querySelector(sel);
+    const els = (sel) => Array.from(document.querySelectorAll(sel));
+
+    const state = {
+      rawRows: [], // PapaParse rows
+      headers: [],
+      mapped: { date: '', close: '', open: '', high: '', low: '', volume: '' },
+      processed: [], // {date, open, high, low, close, volume}
+      metrics: {},
+      charts: { price: null, rsi: null },
+    };
+
+    const COLORS = {
+      price: '#6ee7f7',
+      sma1: '#a3e635',
+      sma2: '#fbbf24',
+      sma3: '#f87171',
+      volume: 'rgba(167,139,250,0.45)',
+      rsi: '#22d3ee',
+      grid: 'rgba(255,255,255,0.12)'
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      el('#year').textContent = String(new Date().getFullYear());
+      setupDropzone();
+      setupButtons();
+      toggleRSICard();
+    });
+
+    function setupDropzone() {
+      const dz = el('#dropzone');
+      const input = el('#file-input');
+      dz.addEventListener('click', () => input.click());
+      dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+      dz.addEventListener('drop', (e) => {
+        e.preventDefault(); dz.classList.remove('dragover');
+        const file = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleFile(file);
+      });
+      input.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) handleFile(file);
+      });
+    }
+
+    function setupButtons() {
+      el('#btn-auto-map').addEventListener('click', autoMap);
+      el('#btn-analyze').addEventListener('click', analyze);
+      el('#btn-reset').addEventListener('click', resetAll);
+      el('#btn-load-sample').addEventListener('click', loadSampleData);
+      el('#btn-export-metrics').addEventListener('click', exportMetrics);
+      el('#btn-export-data').addEventListener('click', exportProcessedCSV);
+      el('#btn-export-price-png').addEventListener('click', () => exportChartPNG('price'));
+      el('#btn-export-rsi-png').addEventListener('click', () => exportChartPNG('rsi'));
+
+      el('#toggle-rsi').addEventListener('change', toggleRSICard);
+    }
+
+    function resetAll() {
+      state.rawRows = [];
+      state.headers = [];
+      state.mapped = { date: '', close: '', open: '', high: '', low: '', volume: '' };
+      state.processed = [];
+      state.metrics = {};
+      destroyCharts();
+      el('#mapping').style.display = 'none';
+      el('#table-head').innerHTML = '';
+      el('#table-body').innerHTML = '';
+      els('[id^="m-"]').forEach(d => d.textContent = '–');
+    }
+
+    function handleFile(file) {
+      if (!file || !/\.csv$/i.test(file.name)) {
+        // Try anyway if mimetype
+      }
+      Papa.parse(file, {
+        header: true,
+        skipEmptyLines: true,
+        transformHeader: h => (h || '').trim(),
+        complete: (res) => {
+          if (!res || !res.data || !res.data.length) {
+            alert('CSV okunamadı veya boş.');
+            return;
+          }
+          const rows = res.data;
+          state.rawRows = rows;
+          state.headers = Object.keys(rows[0] || {}).filter(Boolean);
+          buildMapping(state.headers);
+          autoMap();
+          el('#mapping').style.display = '';
+          previewTable(rows, 50);
+        },
+        error: (err) => {
+          console.error(err);
+          alert('CSV okunurken hata oluştu.');
+        }
+      });
+    }
+
+    function buildMapping(headers) {
+      const ids = ['map-date','map-close','map-open','map-high','map-low','map-volume'];
+      ids.forEach(id => {
+        const sel = el('#' + id);
+        sel.innerHTML = headers.map(h => `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`).join('');
+      });
+    }
+
+    function autoMap() {
+      const H = state.headers.map(h => h.toLowerCase());
+      const pick = (alts) => {
+        let idx = -1;
+        for (const a of alts) {
+          idx = H.findIndex(h => h === a || h.includes(a));
+          if (idx !== -1) break;
+        }
+        return idx !== -1 ? state.headers[idx] : state.headers[0] || '';
+      };
+      const date = pick(['date','tarih','zaman','time']);
+      const close = pick(['close','kapanış','kapanis','adj close','adj_close','price','fiyat']);
+      const open = pick(['open','açılış','acilis']);
+      const high = pick(['high','yüksek','yuksek']);
+      const low = pick(['low','düşük','dusuk']);
+      const volume = pick(['volume','hacim','vol']);
+      state.mapped = { date, close, open, high, low, volume };
+      el('#map-date').value = date;
+      el('#map-close').value = close;
+      el('#map-open').value = open;
+      el('#map-high').value = high;
+      el('#map-low').value = low;
+      el('#map-volume').value = volume;
+    }
+
+    function analyze() {
+      if (!state.rawRows.length) {
+        alert('Önce bir CSV yükleyin veya örnek veriyi kullanın.');
+        return;
+      }
+      const map = {
+        date: el('#map-date').value,
+        close: el('#map-close').value,
+        open: el('#map-open').value,
+        high: el('#map-high').value,
+        low: el('#map-low').value,
+        volume: el('#map-volume').value,
+      };
+      state.mapped = map;
+      const rf = Number(el('#risk-free').value || 0) / 100; // annual
+      const rsiPeriod = clampInt(Number(el('#rsi-period').value || 14), 2, 400);
+      const sma1p = clampInt(Number(el('#sma-1').value || 20), 1, 1000);
+      const sma2p = clampInt(Number(el('#sma-2').value || 50), 1, 2000);
+      const sma3p = clampInt(Number(el('#sma-3').value || 200), 1, 5000);
+
+      const fromStr = (el('#date-from').value || '').trim();
+      const toStr = (el('#date-to').value || '').trim();
+      const from = fromStr ? parseDateFlexible(fromStr) : null;
+      const to = toStr ? parseDateFlexible(toStr) : null;
+
+      const processed = [];
+      for (const row of state.rawRows) {
+        const d = parseDateFlexible(row[map.date]);
+        if (!d) continue;
+        if (from && d < from) continue;
+        if (to && d > to) continue;
+        const open = parseNumberFlexible(row[map.open]);
+        const high = parseNumberFlexible(row[map.high]);
+        const low = parseNumberFlexible(row[map.low]);
+        const close = parseNumberFlexible(row[map.close]);
+        const volume = parseNumberFlexible(row[map.volume]);
+        if (!isFinite(close)) continue; // close required
+        processed.push({ date: d, open, high, low, close, volume });
+      }
+
+      processed.sort((a,b) => a.date - b.date);
+      state.processed = processed;
+      previewProcessed(processed);
+
+      if (processed.length < 3) {
+        alert('Yeterli veri bulunamadı.');
+        return;
+      }
+
+      // Compute returns and indicators
+      const closes = processed.map(p => p.close);
+      const dates = processed.map(p => p.date);
+
+      const dailyLogRets = [];
+      for (let i = 1; i < closes.length; i++) {
+        const r = Math.log(closes[i] / closes[i-1]);
+        if (isFinite(r)) dailyLogRets.push(r);
+      }
+      const tradingDays = 252;
+      const avgDaily = mean(dailyLogRets);
+      const volDaily = stddev(dailyLogRets);
+      const annVol = volDaily * Math.sqrt(tradingDays);
+      const totalReturn = closes[closes.length-1] / closes[0] - 1;
+      const years = (dates[dates.length-1] - dates[0]) / (365.25*24*3600*1000);
+      const cagr = years > 0 ? Math.pow(1 + totalReturn, 1/years) - 1 : NaN;
+      const annRet = cagr; // proxy using CAGR
+      const sharpe = annVol > 0 ? (annRet - rf) / annVol : NaN;
+
+      const mddInfo = maxDrawdown(closes);
+
+      const rsi = computeRSI(closes, rsiPeriod);
+      const sma1 = movingAverage(closes, sma1p);
+      const sma2 = movingAverage(closes, sma2p);
+      const sma3 = movingAverage(closes, sma3p);
+
+      const posDays = dailyLogRets.filter(x => x > 0).length / dailyLogRets.length;
+
+      state.metrics = {
+        cagr, totalReturn, annVol, sharpe,
+        mdd: mddInfo.mdd,
+        mddFromIdx: mddInfo.from,
+        mddToIdx: mddInfo.to,
+        avgDaily,
+        posDays,
+        days: processed.length,
+        start: dates[0],
+        end: dates[dates.length-1],
+      };
+      renderMetrics(state.metrics);
+
+      // Render charts
+      renderPriceChart({ dates, closes, sma1, sma2, sma3, rsi, volumes: processed.map(p => p.volume) }, {
+        showSMA1: el('#toggle-sma1').checked,
+        showSMA2: el('#toggle-sma2').checked,
+        showSMA3: el('#toggle-sma3').checked,
+        showVolume: el('#toggle-volume').checked,
+        sma1p, sma2p, sma3p
+      });
+      renderRSIChart({ dates, rsi });
+    }
+
+    function renderMetrics(m) {
+      el('#m-cagr').textContent = isFinite(m.cagr) ? fmtPct(m.cagr) : '–';
+      el('#m-total-return').textContent = isFinite(m.totalReturn) ? fmtPct(m.totalReturn) : '–';
+      el('#m-vol').textContent = isFinite(m.annVol) ? fmtPct(m.annVol) : '–';
+      el('#m-sharpe').textContent = isFinite(m.sharpe) ? m.sharpe.toFixed(2) : '–';
+      el('#m-mdd').textContent = isFinite(m.mdd) ? fmtPct(m.mdd) : '–';
+      el('#m-avg-ret').textContent = isFinite(m.avgDaily) ? fmtPct(m.avgDaily) : '–';
+      el('#m-pos-days').textContent = isFinite(m.posDays) ? fmtPct(m.posDays) : '–';
+      el('#m-days').textContent = String(m.days || 0);
+    }
+
+    function previewTable(rows, limit = 50) {
+      const headers = Object.keys(rows[0] || {});
+      el('#table-head').innerHTML = headers.map(h => `<th>${escapeHtml(h)}</th>`).join('');
+      const body = rows.slice(0, limit).map(r => `<tr>${headers.map(h => `<td>${escapeHtml(String(r[h] ?? ''))}</td>`).join('')}</tr>`).join('');
+      el('#table-body').innerHTML = body;
+    }
+
+    function previewProcessed(items) {
+      const headers = ['date','open','high','low','close','volume'];
+      el('#table-head').innerHTML = headers.map(h => `<th>${h.toUpperCase()}</th>`).join('');
+      const body = items.slice(0, 200).map(r => `<tr>
+        <td>${formatDateYMD(r.date)}</td>
+        <td>${fmtNum(r.open)}</td>
+        <td>${fmtNum(r.high)}</td>
+        <td>${fmtNum(r.low)}</td>
+        <td>${fmtNum(r.close)}</td>
+        <td>${fmtNum(r.volume)}</td>
+      </tr>`).join('');
+      el('#table-body').innerHTML = body;
+    }
+
+    function renderPriceChart(series, opts) {
+      const ctx = el('#chart-price');
+      if (state.charts.price) { state.charts.price.destroy(); }
+      const labels = series.dates.map(d => formatDateYMD(d));
+      const datasets = [
+        {
+          type: 'line', label: 'Kapanış', data: series.closes, borderColor: COLORS.price,
+          backgroundColor: 'transparent', tension: 0.2, borderWidth: 2, yAxisID: 'y', pointRadius: 0
+        }
+      ];
+      if (opts.showSMA1) datasets.push({ type: 'line', label: `SMA-${opts.sma1p}`, data: series.sma1, borderColor: COLORS.sma1, backgroundColor: 'transparent', tension: 0.2, borderWidth: 1.5, yAxisID: 'y', pointRadius: 0 });
+      if (opts.showSMA2) datasets.push({ type: 'line', label: `SMA-${opts.sma2p}`, data: series.sma2, borderColor: COLORS.sma2, backgroundColor: 'transparent', tension: 0.2, borderWidth: 1.5, yAxisID: 'y', pointRadius: 0 });
+      if (opts.showSMA3) datasets.push({ type: 'line', label: `SMA-${opts.sma3p}`, data: series.sma3, borderColor: COLORS.sma3, backgroundColor: 'transparent', tension: 0.2, borderWidth: 1.5, yAxisID: 'y', pointRadius: 0 });
+      if (opts.showVolume && series.volumes.some(v => isFinite(v))) {
+        datasets.push({ type: 'bar', label: 'Hacim', data: series.volumes, yAxisID: 'y1', backgroundColor: COLORS.volume, borderWidth: 0 });
+      }
+      state.charts.price = new Chart(ctx, {
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          interaction: { intersect: false, mode: 'index' },
+          maintainAspectRatio: false,
+          scales: {
+            y: { position: 'left', grid: { color: COLORS.grid }, ticks: { color: '#d7def1' } },
+            y1: { position: 'right', grid: { drawOnChartArea: false }, ticks: { color: '#d7def1' } },
+            x: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#b8c1d6', maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } }
+          },
+          plugins: {
+            legend: { labels: { color: '#e7ecff' } },
+            tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtNum(ctx.parsed.y)}` } }
+          }
+        }
+      });
+    }
+
+    function renderRSIChart(series) {
+      const card = el('#card-rsi');
+      if (!el('#toggle-rsi').checked) { destroyChart('rsi'); card.style.display = 'none'; return; }
+      card.style.display = '';
+      const ctx = el('#chart-rsi');
+      if (state.charts.rsi) { state.charts.rsi.destroy(); }
+      const labels = series.dates.map(d => formatDateYMD(d));
+      state.charts.rsi = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets: [ { label: 'RSI', data: series.rsi, borderColor: COLORS.rsi, backgroundColor: 'transparent', tension: 0.2, borderWidth: 2, pointRadius: 0 } ] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            y: { min: 0, max: 100, grid: { color: COLORS.grid }, ticks: { color: '#d7def1' } },
+            x: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#b8c1d6', maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } }
+          },
+          plugins: {
+            legend: { labels: { color: '#e7ecff' } },
+            annotation: {}
+          }
+        }
+      });
+    }
+
+    function destroyCharts() { destroyChart('price'); destroyChart('rsi'); }
+    function destroyChart(key) { if (state.charts[key]) { state.charts[key].destroy(); state.charts[key] = null; } }
+
+    function exportMetrics() {
+      if (!Object.keys(state.metrics).length) { alert('Önce analiz yapın.'); return; }
+      const m = state.metrics;
+      const json = JSON.stringify({
+        start: formatDateYMD(m.start), end: formatDateYMD(m.end),
+        cagr: m.cagr, totalReturn: m.totalReturn, annVol: m.annVol, sharpe: m.sharpe,
+        mdd: m.mdd, mddFromIdx: m.mddFromIdx, mddToIdx: m.mddToIdx, avgDaily: m.avgDaily,
+        posDays: m.posDays, days: m.days
+      }, null, 2);
+      downloadText(json, 'metrics.json', 'application/json');
+    }
+
+    function exportProcessedCSV() {
+      if (!state.processed.length) { alert('Önce analiz yapın.'); return; }
+      const headers = ['date','open','high','low','close','volume'];
+      const rows = state.processed.map(r => [formatDateYMD(r.date), r.open, r.high, r.low, r.close, r.volume].map(v => v ?? '').join(','));
+      const csv = headers.join(',') + '\n' + rows.join('\n');
+      downloadText(csv, 'processed.csv', 'text/csv');
+    }
+
+    function exportChartPNG(which) {
+      const chart = state.charts[which];
+      if (!chart) { alert('Önce grafiği oluşturun.'); return; }
+      const url = chart.toBase64Image('image/png', 1);
+      const a = document.createElement('a');
+      a.href = url; a.download = which + '.png'; a.click();
+    }
+
+    function toggleRSICard() {
+      const on = el('#toggle-rsi').checked;
+      el('#card-rsi').style.display = on ? '' : 'none';
+    }
+
+    function loadSampleData() {
+      const csv = generateSampleCSV();
+      Papa.parse(csv, { header: true, skipEmptyLines: true, complete: (res) => {
+        state.rawRows = res.data;
+        state.headers = Object.keys(res.data[0] || {});
+        buildMapping(state.headers);
+        autoMap();
+        el('#mapping').style.display = '';
+        previewTable(res.data, 50);
+      }});
+    }
+
+    function generateSampleCSV() {
+      // Synthetic OHLCV for ~3 years of trading days
+      const start = new Date();
+      start.setFullYear(start.getFullYear() - 3);
+      start.setHours(0,0,0,0);
+      let date = new Date(start);
+      const headers = ['Date','Open','High','Low','Close','Volume'];
+      const rows = [headers.join(',')];
+      let price = 100; // base
+      const mean = 0.0005; // 0.05% daily drift
+      const sd = 0.012; // 1.2% daily vol
+      const randn = () => {
+        // Box-Muller
+        let u = 0, v = 0; while (u === 0) u = Math.random(); while (v === 0) v = Math.random();
+        return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+      };
+      let days = 0;
+      while (days < 3*252) {
+        // skip weekends
+        const dow = date.getDay(); if (dow === 0 || dow === 6) { date.setDate(date.getDate()+1); continue; }
+        const r = mean + sd * randn();
+        const newPrice = Math.max(1, price * Math.exp(r));
+        const o = price;
+        const c = newPrice;
+        const spread = Math.max(0.002, Math.abs(c - o) * 0.6);
+        const hi = Math.max(o, c) + spread;
+        const lo = Math.min(o, c) - spread;
+        const vol = Math.floor(1_000_000 * (1 + Math.abs(r)*50));
+        rows.push([formatDateYMD(date), o.toFixed(2), hi.toFixed(2), lo.toFixed(2), c.toFixed(2), vol].join(','));
+        price = newPrice;
+        days++;
+        date.setDate(date.getDate()+1);
+      }
+      return rows.join('\n');
+    }
+
+    // ====== Utilities ======
+    function clampInt(x, min, max) { x = Math.round(x); return Math.max(min, Math.min(max, x)); }
+    function fmtPct(x) { return (x*100).toFixed(2) + '%'; }
+    function fmtNum(x) {
+      if (x == null || !isFinite(x)) return '';
+      const abs = Math.abs(x);
+      const opts = { maximumFractionDigits: abs >= 1000 ? 0 : abs >= 100 ? 1 : 2 };
+      return new Intl.NumberFormat('tr-TR', opts).format(x);
+    }
+    function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c])); }
+    function formatDateYMD(d) {
+      if (!(d instanceof Date)) return '';
+      const y = d.getFullYear(); const m = String(d.getMonth()+1).padStart(2,'0'); const da = String(d.getDate()).padStart(2,'0');
+      return `${y}-${m}-${da}`;
+    }
+    function downloadText(text, filename, type) {
+      const blob = new Blob([text], { type: type || 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function parseDateFlexible(val) {
+      if (val instanceof Date) return val;
+      const s = String(val || '').trim();
+      if (!s) return null;
+      // Try native Date first
+      const d0 = new Date(s);
+      if (!isNaN(d0.getTime())) return stripTime(d0);
+      // Try common formats: dd.MM.yyyy, dd/MM/yyyy, yyyy-MM-dd, dd-MM-yyyy, MM/dd/yyyy
+      const partsDot = s.split('.');
+      if (partsDot.length === 3) {
+        const [a,b,c] = partsDot.map(x => x.trim());
+        // dd.MM.yyyy
+        const d = new Date(Number(c), Number(b)-1, Number(a));
+        if (!isNaN(d.getTime())) return stripTime(d);
+      }
+      const partsSlash = s.split('/');
+      if (partsSlash.length === 3) {
+        const [a,b,c] = partsSlash.map(x => x.trim());
+        // Guess dd/MM/yyyy or MM/dd/yyyy by >12
+        if (Number(a) > 12) {
+          const d = new Date(Number(c), Number(b)-1, Number(a));
+          if (!isNaN(d.getTime())) return stripTime(d);
+        } else if (Number(b) > 12) {
+          const d = new Date(Number(c), Number(a)-1, Number(b));
+          if (!isNaN(d.getTime())) return stripTime(d);
+        }
+      }
+      const partsDash = s.split('-');
+      if (partsDash.length === 3) {
+        const [a,b,c] = partsDash.map(x => x.trim());
+        if (a.length === 4) { // yyyy-MM-dd
+          const d = new Date(Number(a), Number(b)-1, Number(c));
+          if (!isNaN(d.getTime())) return stripTime(d);
+        } else { // dd-MM-yyyy
+          const d = new Date(Number(c), Number(b)-1, Number(a));
+          if (!isNaN(d.getTime())) return stripTime(d);
+        }
+      }
+      return null;
+    }
+    function stripTime(d) { const x = new Date(d); x.setHours(0,0,0,0); return x; }
+
+    function parseNumberFlexible(v) {
+      if (v == null || v === '') return NaN;
+      if (typeof v === 'number') return v;
+      let s = String(v).trim();
+      // Remove spaces
+      s = s.replace(/\s+/g, '');
+      // Handle percent like "12,3%"
+      const isPct = /%$/.test(s);
+      if (isPct) s = s.replace(/%$/, '');
+      // Detect decimal and thousand separators
+      const hasDot = s.includes('.');
+      const hasComma = s.includes(',');
+      if (hasDot && hasComma) {
+        // Assume rightmost symbol is decimal
+        const lastDot = s.lastIndexOf('.');
+        const lastComma = s.lastIndexOf(',');
+        if (lastComma > lastDot) {
+          // comma decimal, dot thousand
+          s = s.replace(/\./g, '');
+          s = s.replace(',', '.');
+        } else {
+          // dot decimal, comma thousand
+          s = s.replace(/,/g, '');
+        }
+      } else if (hasComma && !hasDot) {
+        // Could be TR decimal or thousand; decide by number of digits after comma
+        const idx = s.lastIndexOf(',');
+        const frac = s.length - idx - 1;
+        if (frac === 3 || frac === 0) {
+          // probably thousands comma -> remove
+          s = s.replace(/,/g, '');
+        } else {
+          s = s.replace(',', '.');
+        }
+      } else {
+        // only dot or none -> leave as is
+      }
+      const n = Number(s);
+      if (!isFinite(n)) return NaN;
+      return isPct ? n/100 : n;
+    }
+
+    function mean(xs) { if (!xs.length) return NaN; return xs.reduce((a,b)=>a+b,0)/xs.length; }
+    function stddev(xs) {
+      if (!xs.length) return NaN;
+      const mu = mean(xs);
+      const v = mean(xs.map(x => (x-mu)*(x-mu)));
+      return Math.sqrt(Math.max(0, v));
+    }
+
+    function movingAverage(arr, period) {
+      const out = new Array(arr.length).fill(null);
+      if (period <= 1) return arr.slice();
+      let sum = 0;
+      for (let i = 0; i < arr.length; i++) {
+        const v = arr[i];
+        if (isFinite(v)) sum += v; else { out[i] = null; continue; }
+        if (i >= period) {
+          const old = arr[i-period];
+          if (isFinite(old)) sum -= old;
+        }
+        if (i >= period-1) out[i] = sum / period;
+      }
+      return out;
+    }
+
+    function computeRSI(closes, period) {
+      const rsi = new Array(closes.length).fill(null);
+      if (!closes.length || period < 2) return rsi;
+      let gains = 0, losses = 0;
+      for (let i = 1; i <= period; i++) {
+        const diff = closes[i] - closes[i-1];
+        if (diff >= 0) gains += diff; else losses -= diff;
+      }
+      let avgGain = gains / period;
+      let avgLoss = losses / period;
+      rsi[period] = avgLoss === 0 ? 100 : 100 - (100 / (1 + (avgGain/avgLoss)));
+      for (let i = period+1; i < closes.length; i++) {
+        const diff = closes[i] - closes[i-1];
+        const gain = diff > 0 ? diff : 0;
+        const loss = diff < 0 ? -diff : 0;
+        avgGain = (avgGain * (period - 1) + gain) / period;
+        avgLoss = (avgLoss * (period - 1) + loss) / period;
+        rsi[i] = avgLoss === 0 ? 100 : 100 - (100 / (1 + (avgGain/avgLoss)));
+      }
+      return rsi;
+    }
+
+    function maxDrawdown(series) {
+      let peak = series[0];
+      let mdd = 0; let from = 0; let to = 0; let peakIdx = 0;
+      for (let i = 1; i < series.length; i++) {
+        if (series[i] > peak) { peak = series[i]; peakIdx = i; }
+        const dd = (series[i] - peak) / peak; // negative or zero
+        if (dd < mdd) { mdd = dd; from = peakIdx; to = i; }
+      }
+      return { mdd, from, to };
+    }
+  </script>
+</body>
+</html>
