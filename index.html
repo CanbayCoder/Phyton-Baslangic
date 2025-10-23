@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hisse Analiz - Şık Tek Sayfa</title>
+    <meta name="color-scheme" content="dark light" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <header class="app-header glass">
+        <div class="brand">
+          <div class="logo">📈</div>
+          <div class="titles">
+            <h1>Hisse Analiz</h1>
+            <p class="subtitle">CSV yükle, otomatik analiz et, grafikle görselleştir</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button id="themeToggle" class="icon-btn" title="Tema değiştir">🌓</button>
+          <a class="gh" href="https://plotly.com/javascript/" target="_blank" rel="noreferrer">Plotly</a>
+        </div>
+      </header>
+
+      <main class="content">
+        <section class="uploader glass">
+          <div class="uploader-top">
+            <div class="dropzone" id="dropzone">
+              <div class="dz-inner">
+                <div class="dz-icon">⬆️</div>
+                <div class="dz-text">
+                  <strong>CSV dosyanızı sürükleyip bırakın</strong>
+                  <span>veya</span>
+                  <label class="file-label">
+                    <input id="fileInput" type="file" accept=".csv,text/csv" />
+                    Dosya Seçin
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div class="uploader-actions">
+              <button id="demoBtn" class="btn">Örnek veriyi yükle</button>
+              <div id="fileName" class="file-name">Henüz dosya seçilmedi</div>
+            </div>
+          </div>
+          <div class="hint">
+            Beklenen sütunlar: Date, Open, High, Low, Close, Adj Close, Volume. Türkçe isimleri de otomatik algılanır.
+          </div>
+        </section>
+
+        <section class="metrics glass">
+          <div class="metric">
+            <div class="metric-title">Son Fiyat</div>
+            <div id="metric-last" class="metric-value">—</div>
+          </div>
+          <div class="metric">
+            <div class="metric-title">Günlük Değişim</div>
+            <div id="metric-change" class="metric-value">—</div>
+          </div>
+          <div class="metric">
+            <div class="metric-title">Yıllık Volatilite</div>
+            <div id="metric-vol" class="metric-value">—</div>
+          </div>
+          <div class="metric">
+            <div class="metric-title">Sharpe</div>
+            <div id="metric-sharpe" class="metric-value">—</div>
+          </div>
+          <div class="metric">
+            <div class="metric-title">Maks. Düşüş (DD)</div>
+            <div id="metric-dd" class="metric-value">—</div>
+          </div>
+          <div class="metric">
+            <div class="metric-title">Ortalama Günlük Getiri</div>
+            <div id="metric-avg" class="metric-value">—</div>
+          </div>
+        </section>
+
+        <section class="charts">
+          <div class="chart glass">
+            <div class="chart-header">
+              <h3>Fiyat ve SMA</h3>
+              <div class="legend">SMA20 · SMA50</div>
+            </div>
+            <div id="chart-price" class="chart-area"></div>
+          </div>
+          <div class="chart glass">
+            <div class="chart-header">
+              <h3>Hacim</h3>
+            </div>
+            <div id="chart-volume" class="chart-area"></div>
+          </div>
+          <div class="chart glass">
+            <div class="chart-header">
+              <h3>Günlük Getiri Dağılımı</h3>
+            </div>
+            <div id="chart-returns" class="chart-area"></div>
+          </div>
+          <div class="chart glass">
+            <div class="chart-header">
+              <h3>Drawdown</h3>
+            </div>
+            <div id="chart-drawdown" class="chart-area"></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="app-footer">
+        <span>Only for educational use · Veriler yerelde işlenir</span>
+      </footer>
+    </div>
+
+    <script src="./app.js" defer></script>
+  </body>
+</html>
