@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BIST Analiz</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+      body { font-family: Inter, system-ui, sans-serif; margin: 0; background: #0b1020; color: #e6ebff; }
+      header { padding: 16px 20px; border-bottom: 1px solid #1c2340; display: flex; align-items: center; gap: 12px; }
+      input, select, button { background: #121836; border: 1px solid #2a335c; color: #e6ebff; border-radius: 8px; padding: 8px 10px; }
+      input:focus, select:focus { outline: 2px solid #3b82f6; }
+      main { padding: 16px; max-width: 1200px; margin: 0 auto; }
+      #chart { height: 520px; }
+      .row { display: flex; gap: 10px; align-items: center; }
+      .badge { background: #1f2a5a; border: 1px solid #2e3b78; padding: 6px 10px; border-radius: 999px; font-size: 12px; }
+      a { color: #8ab4ff; }
+    </style>
+    <script src="https://cdn.plot.ly/plotly-2.30.0.min.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong>BIST Analiz</strong>
+      <span class="badge">beta</span>
+      <div class="row">
+        <input id="symbol" placeholder="Sembol (ör: THYAO.IS)" value="THYAO.IS"/>
+        <select id="period">
+          <option>1mo</option>
+          <option>3mo</option>
+          <option selected>6mo</option>
+          <option>1y</option>
+          <option>2y</option>
+          <option>5y</option>
+          <option>max</option>
+        </select>
+        <select id="interval">
+          <option>1d</option>
+          <option>1h</option>
+          <option>15m</option>
+        </select>
+        <button id="load">Yükle</button>
+      </div>
+    </header>
+    <main>
+      <div id="quote"></div>
+      <div id="chart"></div>
+      <p style="opacity:.7;font-size:12px">Veriler Yahoo Finance üzerinden sağlanır. Yatırım tavsiyesi değildir.</p>
+    </main>
+    <script>
+      async function getJSON(url) {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(await res.text());
+        return res.json();
+      }
+      async function loadAll() {
+        const s = document.getElementById('symbol').value.trim();
+        const p = document.getElementById('period').value;
+        const i = document.getElementById('interval').value;
+        const base = '';
+        const [q, ts] = await Promise.all([
+          getJSON(`${base}/api/quote?symbol=${encodeURIComponent(s)}`),
+          getJSON(`${base}/api/timeseries?symbol=${encodeURIComponent(s)}&period=${p}&interval=${i}`)
+        ]);
+        document.getElementById('quote').innerHTML = ``
+          + `<div class="row">`
+          + `<div class="badge">${q.symbol}</div>`
+          + `<div class="badge">Fiyat: ${q.lastPrice ?? '-'}</div>`
+          + `<div class="badge">Açılış: ${q.open ?? '-'}</div>`
+          + `<div class="badge">Kapanış: ${q.previousClose ?? '-'}</div>`
+          + `</div>`;
+        const dates = ts.data.map(d => d.date);
+        const close = ts.data.map(d => d.Close);
+        const trace = { x: dates, y: close, type: 'scatter', mode: 'lines', line: {color: '#3b82f6'} };
+        Plotly.newPlot('chart', [trace], {
+          paper_bgcolor: '#0b1020', plot_bgcolor: '#0b1020',
+          xaxis: {gridcolor: '#1c2340', tickfont: {color:'#b7c2ff'}},
+          yaxis: {gridcolor: '#1c2340', tickfont: {color:'#b7c2ff'}},
+          margin: {l:40,r:20,t:10,b:40}
+        }, {displayModeBar:false});
+      }
+      document.getElementById('load').addEventListener('click', () => {
+        loadAll().catch(err => alert(err.message))
+      });
+      loadAll().catch(()=>{});
+    </script>
+  </body>
+</html>
